@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>La Quête des 10 Royaumes</title>
+<meta name="claude:search" content="Petit jeu d'aventure et de réflexion en 10 niveaux, joué au doigt sur téléphone. On guide un aventurier sur une grille pour récupérer des clés, ouvrir des portes, éviter des monstres et des pièges, puis atteindre le portail. Style dessin à emojis sur fond sombre, façon puzzle à la Sokoban ou labyrinthe tour par tour.">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="10 Royaumes">
+<meta name="theme-color" content="#14122b">
+<style>
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
+html,body{margin:0;height:100%;background:#14122b;color:#f4eee0;font-family:-apple-system,"SF Pro Rounded",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none}
+#app{height:100dvh;display:flex;flex-direction:column;padding:max(10px,env(safe-area-inset-top)) max(12px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(12px,env(safe-area-inset-left));max-width:520px;margin:0 auto}
+.screen{display:none;flex:1;min-height:0;flex-direction:column}
+.screen.on{display:flex}
+h1{font-size:34px;line-height:1.05;margin:8px 0 6px;text-align:center;letter-spacing:-.5px}
+.sub{text-align:center;color:#b9b2d6;margin:0 0 18px;font-size:15px}
+.hero{font-size:64px;text-align:center;margin-top:6vh}
+.btn{background:#ffb703;color:#2a1c00;border:0;border-radius:16px;font-size:19px;font-weight:700;padding:15px 22px;font-family:inherit;box-shadow:0 4px 0 #b57f00}
+.btn:active{transform:translateY(3px);box-shadow:0 1px 0 #b57f00}
+.btn.sec{background:#2c2860;color:#f4eee0;box-shadow:0 4px 0 #1a173d}
+.btn.sec:active{box-shadow:0 1px 0 #1a173d}
+.grid10{display:grid;grid-template-columns:repeat(5,1fr);gap:10px;margin:14px 0}
+.lv{aspect-ratio:1;border-radius:14px;border:0;background:#2c2860;color:#f4eee0;font-size:22px;font-weight:700;font-family:inherit;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px}
+.lv small{font-size:11px;font-weight:600;color:#ffd166}
+.lv.lock{opacity:.35}
+.lv.done{background:#2f6b4f}
+.top{display:flex;align-items:center;gap:8px;margin-bottom:6px}
+.top .ttl{flex:1;text-align:center;font-weight:700;font-size:16px}
+.ibtn{background:#2c2860;border:0;color:#f4eee0;border-radius:12px;width:44px;height:40px;font-size:19px;font-family:inherit}
+.ibtn:active{background:#3b3680}
+.hud{display:flex;justify-content:center;gap:16px;font-size:15px;color:#d8d2f0;margin-bottom:6px;font-variant-numeric:tabular-nums}
+#wrap{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;position:relative}
+#board{position:relative;border-radius:12px;overflow:hidden;box-shadow:0 8px 30px #0008}
+#tiles{display:grid}
+.t{display:flex;align-items:center;justify-content:center;line-height:1}
+.t.w{box-shadow:inset 0 -3px 0 #0003,inset 0 2px 0 #fff2}
+.ent{position:absolute;left:0;top:0;display:flex;align-items:center;justify-content:center;transition:transform .13s ease-out;pointer-events:none;line-height:1}
+#board.shake{animation:sh .35s}
+@keyframes sh{20%{transform:translateX(-8px)}40%{transform:translateX(8px)}60%{transform:translateX(-5px)}80%{transform:translateX(5px)}}
+.off{opacity:.25}
+#dpad{display:grid;grid-template-columns:repeat(3,64px);grid-template-rows:repeat(3,52px);gap:6px;justify-content:center;margin-top:8px}
+#dpad button{background:#2c2860;border:0;border-radius:14px;color:#f4eee0;font-size:24px;font-family:inherit}
+#dpad button:active{background:#4a43a3}
+.msg{position:absolute;inset:0;background:#14122bdd;display:none;align-items:center;justify-content:center;flex-direction:column;text-align:center;padding:24px;border-radius:12px;z-index:5;gap:10px}
+.msg.on{display:flex}
+.msg h2{margin:0;font-size:28px}
+.msg p{margin:0 0 6px;color:#cfc8ea;font-size:16px;line-height:1.35}
+.msg .big{font-size:56px}
+.row{display:flex;gap:10px;flex-wrap:wrap;justify-content:center}
+.tip{font-size:13px;color:#9d96c0;text-align:center;margin-top:10px;line-height:1.4}
+</style>
+</head>
+<body>
+<div id="app">
+
+<section id="s-title" class="screen on" style="justify-content:center">
+  <div class="hero">🧭</div>
+  <h1>La Quête<br>des 10 Royaumes</h1>
+  <p class="sub">Traverse 10 royaumes, trouve les clés,<br>évite les monstres, atteins le portail 🌀</p>
+  <div class="row" style="flex-direction:column;align-items:stretch;margin:0 18px">
+    <button class="btn" id="b-play">▶ Jouer</button>
+    <button class="btn sec" id="b-levels">Choisir un niveau</button>
+  </div>
+  <p class="tip">Glisse le doigt sur la carte ou utilise les flèches.<br>⏳ = attendre un tour. ↩ = annuler un coup.</p>
+</section>
+
+<section id="s-levels" class="screen">
+  <div class="top"><button class="ibtn" id="b-back1">←</button><div class="ttl">Les 10 royaumes</div><div style="width:44px"></div></div>
+  <div class="grid10" id="lvgrid"></div>
+  <p class="tip" id="totstars"></p>
+</section>
+
+<section id="s-game" class="screen">
+  <div class="top">
+    <button class="ibtn" id="b-menu">☰</button>
+    <div class="ttl" id="ttl"></div>
+    <button class="ibtn" id="b-undo">↩</button>
+    <button class="ibtn" id="b-reset">⟳</button>
+  </div>
+  <div class="hud"><span id="h-keys">🗝️ 0</span><span id="h-stars">⭐ 0/0</span><span id="h-moves">👣 0</span><span id="h-deaths">💀 0</span></div>
+  <div id="wrap">
+    <div id="board"><div id="tiles"></div></div>
+    <div class="msg" id="msg"></div>
+  </div>
+  <div id="dpad">
+    <span></span><button data-a="U">▲</button><span></span>
+    <button data-a="L">◀</button><button data-a="W">⏳</button><button data-a="R">▶</button>
+    <span></span><button data-a="D">▼</button><span></span>
+  </div>
+</section>
+</div>
+
+<script>
+//ENGINE_START
+const THEMES=[
+ {f:'#f2d98b',w:'#2e8fa3',n:'La Plage'},
+ {f:'#6fae5c',w:'#2c5a2e',n:'La Forêt'},
+ {f:'#cfc6b0',w:'#6a6355',n:'Les Ruines'},
+ {f:'#5a4b7a',w:'#271f3d',n:'La Grotte'},
+ {f:'#7d9a57',w:'#3b5a3f',n:'Le Marais'},
+ {f:'#e0b45a',w:'#8a5a1f',n:'Le Temple'},
+ {f:'#dfe9f2',w:'#6c87a8',n:'La Montagne'},
+ {f:'#4b2a2a',w:'#a3301c',n:'Le Volcan'},
+ {f:'#8a8aa0',w:'#3c3c58',n:'Le Château'},
+ {f:'#3a1d3f',w:'#8c2fb3',n:'Le Repaire du Dragon'}
+];
+const LEVELS=[
+ {story:"Tu échoues sur une plage inconnue. Le portail 🌀 est au bout du chemin. Glisse le doigt pour avancer !",
+  map:["#########","#@......#","#######.#","#...*...#","#.#######","#.......#","#######.#","#E......#","#########"]},
+ {story:"Une porte 🚪 bloque la route. Il te faut une clé 🗝️ : une clé ouvre une porte.",
+  map:["#########","#@.....K#","#.#######","#...*...#","#######.#","#E..D...#","#########"]},
+ {story:"Ces dalles clignotent : 🔺 = mortelle si tu avances maintenant. Utilise ⏳ pour attendre le bon moment.",
+  map:["#########","#@..S.*.#","#######.#","#E.S.S..#","#########"]},
+ {story:"Des loups 🐺 patrouillent. Ils bougent à chaque pas que tu fais. Observe leur rythme.",
+  map:["#########","#@......#","#...h...#","#......*#","#.h.....#","#......E#","#########"]},
+ {story:"Un loup garde le couloir. Récupère la clé, puis ouvre la porte du fond.",
+  map:["#########","#@......#","#.#####.#","#...h..*#","#.#####.#","#K......#","#######D#","#E......#","#########"]},
+ {story:"Deux clés, deux portes, des dalles piégées. Le temple teste ta patience.",
+  map:["#########","#@..S..K#","#######.#","#K..S..*#","#.#######","#D.S.D.E#","#########"]},
+ {story:"Des chauves-souris 🦇 volent de haut en bas. La clé est dans la salle de gauche.",
+  map:["#########","#@..#..*#","#...#...#","#.v.D.v.#","#...#...#","#K..#..E#","#########"]},
+ {story:"Le sol est de lave. Les dalles se rallument en alternance, et un loup rôde en bas.",
+  map:["#########","#@.S.S.*#","#.#.#.#S#","#.#S#.#.#","#S#.#S#.#","#.#.#.#.#","#.h.S..E#","#########"]},
+ {story:"Le château est gardé : deux portes, des loups, une chauve-souris. Garde la tête froide.",
+  map:["#########","#@..#..E#","#.#.#.#.#","#.#.D.#.#","#.#.#.#.#","#K#K#v*.#","#.#####D#","#...h...#","#########"]},
+ {story:"Le Dragon dort sur son trésor. Deux clés, deux portes, tout ce que tu as appris. Bonne chance !",
+  map:["#########","#@.S...K#","#.#####.#","#...h..*#","#.#######","#K..D...#","#######D#","#E.S....#","#########"]}
+];
+const DIRS={U:[0,-1],D:[0,1],L:[-1,0],R:[1,0]};
+function parseLevel(def){
+  const L={w:def.map[0].length,h:def.map.length,grid:[],enemies:[],start:null,exit:null,stars:0,story:def.story};
+  def.map.forEach((row,y)=>{
+    L.grid.push(row.split('').map((c,x)=>{
+      if(c==='@'){L.start=[x,y];return '.';}
+      if(c==='h'||c==='v'){L.enemies.push({x,y,dx:c==='h'?1:0,dy:c==='v'?1:0,t:c});return '.';}
+      if(c==='E')L.exit=[x,y];
+      if(c==='*')L.stars++;
+      return c;
+    }));
+  });
+  return L;
+}
+function newState(L){return{x:L.start[0],y:L.start[1],keys:0,stars:0,tick:0,moves:0,status:'play',grid:L.grid.map(r=>r.slice()),enemies:L.enemies.map(e=>({...e}))};}
+function cl(s){return{...s,grid:s.grid.map(r=>r.slice()),enemies:s.enemies.map(e=>({...e}))};}
+function passable(s,x,y){const c=s.grid[y]&&s.grid[y][x];return c!==undefined&&c!=='#'&&c!=='D';}
+function step(s0,act){
+  if(s0.status!=='play')return null;
+  const s=cl(s0);
+  if(act!=='W'){
+    const d=DIRS[act],nx=s.x+d[0],ny=s.y+d[1],c=s.grid[ny]&&s.grid[ny][nx];
+    if(c===undefined||c==='#')return null;
+    if(c==='D'){if(s.keys<1)return null;s.keys--;s.grid[ny][nx]='.';}
+    else if(c==='K'){s.keys++;s.grid[ny][nx]='.';}
+    else if(c==='*'){s.stars++;s.grid[ny][nx]='.';}
+    s.x=nx;s.y=ny;
+  }
+  s.moves++;
+  const hit=()=>s.enemies.some(e=>e.x===s.x&&e.y===s.y);
+  if(hit()){s.status='dead';return s;}
+  for(const e of s.enemies){
+    let nx=e.x+e.dx,ny=e.y+e.dy;
+    if(!passable(s,nx,ny)){e.dx=-e.dx;e.dy=-e.dy;nx=e.x+e.dx;ny=e.y+e.dy;}
+    if(passable(s,nx,ny)){e.x=nx;e.y=ny;}
+  }
+  s.tick++;
+  if(hit()){s.status='dead';return s;}
+  const c=s.grid[s.y][s.x];
+  if(c==='^'||(c==='S'&&s.tick%2===1)){s.status='dead';return s;}
+  if(c==='E')s.status='win';
+  return s;
+}
+function solve(L,maxT=140,wallDoors=false){
+  const s0=newState(L);
+  if(wallDoors)s0.grid=s0.grid.map(r=>r.map(c=>c==='D'?'#':c));
+  const pts=[];L.grid.forEach((r,y)=>r.forEach((c,x)=>{if(c==='K'||c==='D')pts.push([x,y]);}));
+  const key=s=>s.x+','+s.y+','+s.keys+','+s.tick+','+pts.map(p=>s.grid[p[1]][p[0]]).join('');
+  const seen=new Set([key(s0)]);let q=[{s:s0,p:''}];
+  while(q.length){
+    const nq=[];
+    for(const {s,p} of q){
+      for(const a of ['U','D','L','R','W']){
+        const n=step(s,a);if(!n||n.status==='dead')continue;
+        if(n.status==='win')return p+a;
+        if(n.tick>=maxT)continue;
+        const k=key(n);if(seen.has(k))continue;seen.add(k);nq.push({s:n,p:p+a});
+      }
+    }
+    q=nq;
+  }
+  return null;
+}
+//ENGINE_END
+
+(function(){
+const $=id=>document.getElementById(id);
+let prog={unlocked:0,stars:{},done:{}};
+try{const p=JSON.parse(localStorage.getItem('q10r')||'null');if(p&&typeof p==='object')prog=Object.assign(prog,p);}catch(e){}
+const save=()=>{try{localStorage.setItem('q10r',JSON.stringify(prog));}catch(e){}};
+function show(id){document.querySelectorAll('.screen').forEach(e=>e.classList.toggle('on',e.id===id));}
+
+let cur=0,L,S,hist=[],deaths=0,busy=false,cs=40,entEls=[],playerEl;
+
+function buildLevelsGrid(){
+  const g=$('lvgrid');g.innerHTML='';let tot=0;
+  LEVELS.forEach((lv,i)=>{
+    const b=document.createElement('button');
+    const locked=i>prog.unlocked;
+    b.className='lv'+(locked?' lock':'')+(prog.done[i]?' done':'');
+    const st=prog.stars[i]||0;tot+=st;
+    b.innerHTML=(locked?'🔒':(i+1))+'<small>'+(prog.done[i]?'⭐'.repeat(Math.min(st,3))||'✔':'')+'</small>';
+    if(!locked)b.onclick=()=>startLevel(i);
+    g.appendChild(b);
+  });
+  $('totstars').textContent='Étoiles collectées : '+tot;
+}
+
+function startLevel(i){
+  cur=i;L=parseLevel(LEVELS[i]);S=newState(L);hist=[];deaths=0;busy=false;
+  show('s-game');
+  $('ttl').textContent=(i+1)+'. '+THEMES[i].n;
+  buildBoard();render();
+  showMsg('<div class="big">'+['🏖️','🌲','🏛️','🕳️','🐸','🛕','🏔️','🌋','🏰','🐉'][i]+'</h2><h2>'+THEMES[i].n+'</h2><p>'+L.story+'</p><button class="btn" id="m-ok">C\'est parti</button>','m-ok',()=>{});
+}
+function showMsg(html,btn,fn,btn2,fn2){
+  const m=$('msg');m.innerHTML=html;m.classList.add('on');busy=true;
+  $(btn).onclick=()=>{m.classList.remove('on');busy=false;fn();};
+  if(btn2)$(btn2).onclick=()=>{m.classList.remove('on');busy=false;fn2();};
+}
+function buildBoard(){
+  const wrap=$('wrap');
+  cs=Math.floor(Math.min((wrap.clientWidth)/L.w,(wrap.clientHeight)/L.h,72));
+  const b=$('board');b.style.width=cs*L.w+'px';b.style.height=cs*L.h+'px';
+  const t=$('tiles');t.style.gridTemplateColumns='repeat('+L.w+','+cs+'px)';t.style.gridAutoRows=cs+'px';
+  b.querySelectorAll('.ent').forEach(e=>e.remove());
+  entEls=L.enemies.map(e=>{const el=document.createElement('div');el.className='ent';el.textContent=e.t==='h'?'🐺':'🦇';size(el);b.appendChild(el);return el;});
+  playerEl=document.createElement('div');playerEl.className='ent';playerEl.textContent='🧙';size(playerEl);playerEl.style.zIndex=3;b.appendChild(playerEl);
+}
+function size(el){el.style.width=el.style.height=cs+'px';el.style.fontSize=Math.round(cs*.72)+'px';}
+function place(el,x,y){el.style.transform='translate('+x*cs+'px,'+y*cs+'px)';}
+function render(){
+  const th=THEMES[cur],t=$('tiles');let h='';
+  const spikeOn=(S.tick+1)%2===1;
+  for(let y=0;y<L.h;y++)for(let x=0;x<L.w;x++){
+    const c=S.grid[y][x];let bg=c==='#'?th.w:th.f,cls='t'+(c==='#'?' w':''),ch='';
+    if(c==='K')ch='🗝️';else if(c==='D')ch='🚪';else if(c==='*')ch='⭐';else if(c==='E')ch='🌀';
+    else if(c==='^')ch='🔺';else if(c==='S')ch='<span class="'+(spikeOn?'':'off')+'">'+(spikeOn?'🔺':'⚪')+'</span>';
+    h+='<div class="'+cls+'" style="background:'+bg+';font-size:'+Math.round(cs*.6)+'px">'+ch+'</div>';
+  }
+  t.innerHTML=h;
+  place(playerEl,S.x,S.y);
+  S.enemies.forEach((e,i)=>place(entEls[i],e.x,e.y));
+  $('h-keys').textContent='🗝️ '+S.keys;
+  $('h-stars').textContent='⭐ '+S.stars+'/'+L.stars;
+  $('h-moves').textContent='👣 '+S.moves;
+  $('h-deaths').textContent='💀 '+deaths;
+}
+function act(a){
+  if(busy||!$('s-game').classList.contains('on'))return;
+  const n=step(S,a);if(!n)return;
+  hist.push(S);S=n;render();
+  if(S.status==='dead'){
+    busy=true;playerEl.textContent='💀';$('board').classList.remove('shake');void $('board').offsetWidth;$('board').classList.add('shake');
+    setTimeout(()=>{playerEl.textContent='🧙';S=hist.length?newState(L):S;hist=[];deaths++;S=newState(L);busy=false;render();},750);
+  }else if(S.status==='win'){
+    busy=true;
+    const st=S.stars;
+    setTimeout(()=>{
+      prog.done[cur]=true;prog.stars[cur]=Math.max(prog.stars[cur]||0,st);
+      prog.unlocked=Math.max(prog.unlocked,Math.min(cur+1,LEVELS.length-1));save();
+      const last=cur===LEVELS.length-1;
+      const stars=L.stars?('<p>⭐ '+st+' / '+L.stars+'</p>'):'';
+      if(last){
+        showMsg('<div class="big">🏆</div><h2>Victoire !</h2><p>Le Dragon est vaincu et le trésor est à toi.<br>Tu as terminé les 10 royaumes en '+S.moves+' pas sur le dernier niveau.</p>'+stars+'<div class="row"><button class="btn sec" id="m-a">Niveaux</button><button class="btn" id="m-b">Rejouer</button></div>',
+          'm-a',()=>{buildLevelsGrid();show('s-levels');},'m-b',()=>startLevel(cur));
+      }else{
+        showMsg('<div class="big">🎉</div><h2>Royaume traversé !</h2><p>👣 '+S.moves+' pas · 💀 '+deaths+'</p>'+stars+'<div class="row"><button class="btn sec" id="m-a">Rejouer</button><button class="btn" id="m-b">Suivant ▶</button></div>',
+          'm-a',()=>startLevel(cur),'m-b',()=>startLevel(cur+1));
+      }
+    },350);
+  }
+}
+function undo(){if(busy||!hist.length)return;S=hist.pop();render();}
+function reset(){if(busy)return;S=newState(L);hist=[];render();}
+
+document.querySelectorAll('#dpad button').forEach(b=>{
+  b.addEventListener('pointerdown',e=>{e.preventDefault();act(b.dataset.a);});
+});
+$('b-undo').onclick=undo;$('b-reset').onclick=reset;
+$('b-menu').onclick=()=>{buildLevelsGrid();show('s-levels');};
+$('b-back1').onclick=()=>show('s-title');
+$('b-play').onclick=()=>startLevel(Math.min(prog.unlocked,LEVELS.length-1));
+$('b-levels').onclick=()=>{buildLevelsGrid();show('s-levels');};
+window.addEventListener('keydown',e=>{
+  const m={ArrowUp:'U',ArrowDown:'D',ArrowLeft:'L',ArrowRight:'R',' ':'W',w:'W'}[e.key];
+  if(m){e.preventDefault();act(m);}else if(e.key==='z'||e.key==='u')undo();
+});
+let sx,sy;const wrap=$('wrap');
+wrap.addEventListener('touchstart',e=>{const t=e.touches[0];sx=t.clientX;sy=t.clientY;},{passive:true});
+wrap.addEventListener('touchend',e=>{
+  if(sx==null)return;const t=e.changedTouches[0],dx=t.clientX-sx,dy=t.clientY-sy;sx=null;
+  if(Math.max(Math.abs(dx),Math.abs(dy))<18){return;}
+  act(Math.abs(dx)>Math.abs(dy)?(dx>0?'R':'L'):(dy>0?'D':'U'));
+},{passive:true});
+document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
+window.addEventListener('resize',()=>{if($('s-game').classList.contains('on')){buildBoard();render();}});
+})();
+</script>
+</body>
+</html>
