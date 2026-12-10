@@ -10,6 +10,8 @@
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="10 Royaumes">
 <meta name="theme-color" content="#14122b">
+<link rel="manifest" href="manifest.json">
+<link rel="apple-touch-icon" href="icon-180.png">
 <style>
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent;-webkit-user-select:none;user-select:none}
 html,body{margin:0;height:100%;background:#14122b;color:#f4eee0;font-family:-apple-system,"SF Pro Rounded",system-ui,sans-serif;overflow:hidden;overscroll-behavior:none;touch-action:none}
@@ -308,6 +310,7 @@ wrap.addEventListener('touchend',e=>{
 document.addEventListener('touchmove',e=>e.preventDefault(),{passive:false});
 window.addEventListener('resize',()=>{if($('s-game').classList.contains('on')){buildBoard();render();}});
 })();
+try{if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js');}catch(e){}
 </script>
 </body>
 </html>
